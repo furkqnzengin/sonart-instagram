@@ -3,6 +3,7 @@
 
   python3 publish.py post     # bugünün postu (her gün ~10:00)
   python3 publish.py story    # bugünün story'si (her gün ~12:00)
+  python3 publish.py ozel <dosya.jpg> story   # tek görseli story olarak paylaşır
   python3 publish.py status   # hesap, bugünün planı ve görsel kontrolü (paylaşmaz)
   ... --dry  paylaşmadan gösterir · --force skip_dates'e rağmen paylaşır
 
@@ -82,6 +83,13 @@ def recent_story():
 def main():
     what = sys.argv[1] if len(sys.argv) > 1 else "status"
     dry, force = "--dry" in sys.argv, "--force" in sys.argv
+    if what == "ozel":
+        # Tek görsel paylaş: python3 publish.py ozel <dosya.jpg> story|post ["açıklama"]
+        img, kind = sys.argv[2], (sys.argv[3] if len(sys.argv) > 3 else "story")
+        cap = sys.argv[4] if len(sys.argv) > 4 and not sys.argv[4].startswith("--") else None
+        print(f"Özel {kind}: {img}")
+        print(publish(BASE + img, cap, story=(kind == "story"), dry=dry))
+        return 0
     if what in ("post", "story"):
         kind = what + "s"
         it, today = today_item(kind)

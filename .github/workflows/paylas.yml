@@ -9,8 +9,12 @@ on:
       islem:
         description: "Ne yapılsın?"
         type: choice
-        options: [status, post, story]
+        options: [status, post, story, ozel_story]
         default: status
+      dosya:
+        description: "ozel_story için görsel adı"
+        type: string
+        default: "2026-12-15_story.jpg"
 
 concurrency:
   group: instagram
@@ -29,7 +33,11 @@ jobs:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            python3 publish.py "${{ inputs.islem }}"
+            if [ "${{ inputs.islem }}" = "ozel_story" ]; then
+              python3 publish.py ozel "${{ inputs.dosya }}" story
+            else
+              python3 publish.py "${{ inputs.islem }}"
+            fi
             exit $?
           fi
           if [ "${{ github.event.schedule }}" = "50 6 * * *" ]; then K=post; H=10; else K=story; H=12; fi
