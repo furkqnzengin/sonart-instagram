@@ -16,6 +16,9 @@ concurrency:
   group: instagram
   cancel-in-progress: false
 
+permissions:
+  contents: write
+
 jobs:
   paylas:
     runs-on: ubuntu-latest
@@ -34,3 +37,12 @@ jobs:
           now=$(TZ=Europe/Istanbul date +%s); target=$(TZ=Europe/Istanbul date -d "today $H:00" +%s)
           w=$((target-now)); if [ $w -gt 0 ] && [ $w -lt 900 ]; then sleep $w; fi
           python3 publish.py $K || { sleep 120; python3 publish.py $K; }
+      - name: Ayda bir canlı tut (GitHub 60 gün kuralı)
+        if: github.event_name == 'schedule'
+        run: |
+          if [ "$(TZ=Europe/Istanbul date +%d)" = "01" ] && [ "${{ github.event.schedule }}" = "50 6 * * *" ]; then
+            date -u +%FT%TZ > .canli
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add .canli && git commit -m "canlı tut" && git push
+          fi
