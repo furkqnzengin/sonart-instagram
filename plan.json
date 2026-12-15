@@ -1,6 +1,6 @@
 {
  "ig_user_id": "17841466516308047",
- "api": "https://graph.instagram.com/v21.0",
+ "api": "https://graph.facebook.com/v21.0",
  "image_base": "https://raw.githubusercontent.com/furkqnzengin/sonart-instagram/main/",
  "timezone": "Europe/Istanbul",
  "start": "2026-12-16",

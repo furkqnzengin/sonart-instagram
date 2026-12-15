@@ -7,4 +7,4 @@
 - `*.jpg`: görseller (Instagram bunları bu herkese açık adresten çeker)
 
 Anket/soru story'leri (13 adet) planda yok; çıkartma eklenmesi gerektiği için elle paylaşılır.
-Erişim anahtarı bu depoda değildir; Claude ortamının ağ ayarlarında (graph.instagram.com) saklıdır.
+Erişim anahtarı bu depoda değildir; GitHub → Settings → Secrets → Actions altında `IG_TOKEN` olarak saklıdır. Paylaşımları `.github/workflows/paylas.yml` yapar; Actions sekmesinden elle de çalıştırılabilir.

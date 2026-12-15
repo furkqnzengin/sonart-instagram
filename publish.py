@@ -6,8 +6,8 @@
   python3 publish.py status   # hesap, bugünün planı ve görsel kontrolü (paylaşmaz)
   ... --dry  paylaşmadan gösterir · --force skip_dates'e rağmen paylaşır
 
-Erişim anahtarı ortamın ağ ayarlarında saklıdır; proxy graph.instagram.com isteklerine
-kendisi ekler. Bu depoda anahtar yoktur.
+Erişim anahtarı GitHub'da gizli değişken (IG_TOKEN) olarak saklanır; GitHub Actions
+her gün 10:00 (post) ve 12:00 (story) çalıştırır. Bu depoda anahtar yoktur.
 """
 import datetime as dt, json, os, subprocess, sys, time, zoneinfo
 
@@ -15,10 +15,13 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PLAN = json.load(open(os.path.join(HERE, "plan.json"), encoding="utf-8"))
 API, IG, BASE = PLAN["api"], PLAN["ig_user_id"], PLAN["image_base"]
 TZ = zoneinfo.ZoneInfo(PLAN["timezone"])
+TOKEN = os.environ.get("IG_TOKEN", "")
 
 
 def curl(method, url, data=None):
     cmd = ["curl", "-sS", "--max-time", "60", "-X", method, url]
+    if TOKEN:
+        cmd += ["-H", f"Authorization: Bearer {TOKEN}"]
     for k, v in (data or {}).items():
         cmd += ["--data-urlencode", f"{k}={v}"]
     out = subprocess.run(cmd, capture_output=True, text=True)
