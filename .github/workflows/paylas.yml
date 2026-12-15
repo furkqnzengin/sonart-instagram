@@ -4,6 +4,8 @@ on:
   schedule:
     - cron: "50 6 * * *"   # 09:50 TR → post (Actions birkaç dk gecikebilir)
     - cron: "50 8 * * *"   # 11:50 TR → story
+  push:
+    paths: ["istek.json"]   # Claude bu dosyayı güncelleyerek anında paylaşım yaptırır
   workflow_dispatch:
     inputs:
       islem:
@@ -32,6 +34,12 @@ jobs:
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
         run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            I=$(python3 -c "import json;print(json.load(open('istek.json'))['islem'])")
+            D=$(python3 -c "import json;print(json.load(open('istek.json')).get('dosya',''))")
+            if [ "$I" = "ozel_story" ]; then python3 publish.py ozel "$D" story; else python3 publish.py "$I"; fi
+            exit $?
+          fi
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             if [ "${{ inputs.islem }}" = "ozel_story" ]; then
               python3 publish.py ozel "${{ inputs.dosya }}" story
