@@ -2,8 +2,12 @@ name: Instagram paylaşım
 
 on:
   schedule:
-    - cron: "50 6 * * *"   # 09:50 TR → post (Actions birkaç dk gecikebilir)
-    - cron: "50 8 * * *"   # 11:50 TR → story
+    # Birden çok deneme: GitHub bazen zamanlanmış çalışmaları atlar/geciktirir.
+    # Her çalışma "zamanı gelmiş ve henüz yapılmamış" paylaşımları yapar; tekrar paylaşmaz.
+    - cron: "2,17,32,47 7 * * *"    # 10:02–10:47 TR
+    - cron: "2,17,32,47 8 * * *"    # 11:02–11:47 TR
+    - cron: "2,17,32,47 9 * * *"    # 12:02–12:47 TR
+    - cron: "2,32 10-15 * * *"      # yedek: 13:00–18:30 TR
   push:
     paths: ["istek.json"]   # Claude bu dosyayı güncelleyerek anında paylaşım yaptırır
   workflow_dispatch:
@@ -11,54 +15,50 @@ on:
       islem:
         description: "Ne yapılsın?"
         type: choice
-        options: [status, post, story, ozel_story]
-        default: status
+        options: [gunluk, status, post, story, ozel_story]
+        default: gunluk
       dosya:
         description: "ozel_story için görsel adı"
         type: string
-        default: "2026-12-15_story.jpg"
+        default: ""
+
+permissions:
+  contents: write
 
 concurrency:
   group: instagram
   cancel-in-progress: false
-
-permissions:
-  contents: write
 
 jobs:
   paylas:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Bekle ve paylaş
+      - name: Paylaş
         env:
           IG_TOKEN: ${{ secrets.IG_TOKEN }}
         run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          I="gunluk"; D=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then I="${{ inputs.islem }}"; D="${{ inputs.dosya }}"; fi
           if [ "${{ github.event_name }}" = "push" ]; then
-            I=$(python3 -c "import json;print(json.load(open('istek.json'))['islem'])")
+            I=$(python3 -c "import json;print(json.load(open('istek.json')).get('islem','gunluk'))")
             D=$(python3 -c "import json;print(json.load(open('istek.json')).get('dosya',''))")
-            if [ "$I" = "ozel_story" ]; then python3 publish.py ozel "$D" story; else python3 publish.py "$I"; fi
-            exit $?
           fi
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            if [ "${{ inputs.islem }}" = "ozel_story" ]; then
-              python3 publish.py ozel "${{ inputs.dosya }}" story
-            else
-              python3 publish.py "${{ inputs.islem }}"
-            fi
-            exit $?
-          fi
-          if [ "${{ github.event.schedule }}" = "50 6 * * *" ]; then K=post; H=10; else K=story; H=12; fi
-          # Tam saate kadar bekle (en fazla 15 dk)
-          now=$(TZ=Europe/Istanbul date +%s); target=$(TZ=Europe/Istanbul date -d "today $H:00" +%s)
-          w=$((target-now)); if [ $w -gt 0 ] && [ $w -lt 900 ]; then sleep $w; fi
-          python3 publish.py $K || { sleep 120; python3 publish.py $K; }
-      - name: Ayda bir canlı tut (GitHub 60 gün kuralı)
-        if: github.event_name == 'schedule'
-        run: |
-          if [ "$(TZ=Europe/Istanbul date +%d)" = "01" ] && [ "${{ github.event.schedule }}" = "50 6 * * *" ]; then
-            date -u +%FT%TZ > .canli
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add .canli && git commit -m "canlı tut" && git push
-          fi
+          if [ "$I" = "ozel_story" ]; then python3 publish.py ozel "$D" story; exit $?; fi
+          if [ "$I" != "gunluk" ]; then python3 publish.py "$I"; exit $?; fi
+          # Günlük: zamanı gelmiş ve yapılmamış olanları yap
+          touch yapildi.txt
+          T=$(TZ=Europe/Istanbul date +%F); H=$(TZ=Europe/Istanbul date +%H%M)
+          rc=0
+          for K in post story; do
+            [ $K = post ] && S=1000 || S=1200
+            if [ "$H" -lt "$S" ]; then echo "$K: saati gelmedi"; continue; fi
+            if grep -qx "$T $K" yapildi.txt; then echo "$K: bugün zaten yapıldı"; continue; fi
+            if python3 publish.py $K || { sleep 90; python3 publish.py $K; }; then
+              echo "$T $K" >> yapildi.txt
+              git add yapildi.txt && git commit -qm "$T $K paylaşıldı" && (git push || (git pull --rebase -q && git push))
+            else rc=1; fi
+          done
+          exit $rc
