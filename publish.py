@@ -91,7 +91,7 @@ def main():
         print(publish(BASE + img, cap, story=(kind == "story"), dry=dry))
         return 0
     if what in ("post", "story"):
-        kind = what + "s"
+        kind = "posts" if what == "post" else "stories"
         it, today = today_item(kind)
         if today > PLAN["end"]:
             print(f"BİTTİ: Plan {PLAN['end']} tarihinde sona erdi. Yeni içerik eklenmeli.")
