@@ -50,19 +50,21 @@ def today_item(kind):
     return next((x for x in PLAN[kind] if x["date"] == today), None), today
 
 
-def publish(url, caption=None, story=False, dry=False):
-    ok, info = head_ok(url)
+def publish(url, caption=None, story=False, dry=False, reel=False):
+    ok, info = head_ok(url) if not reel else (True, "")
     if not ok:
         raise RuntimeError(f"Görsel açılamıyor ({info}): {url}")
     if dry:
         return "(deneme — paylaşılmadı)"
     data = {"image_url": url}
+    if reel:
+        data = {"video_url": url, "media_type": "REELS", "share_to_feed": "true"}
     if story:
         data["media_type"] = "STORIES"
-    else:
+    elif caption:
         data["caption"] = caption
     cid = curl("POST", f"{API}/{IG}/media", data)["id"]
-    for _ in range(30):
+    for _ in range(120 if reel else 30):
         st = curl("GET", f"{API}/{cid}?fields=status_code").get("status_code")
         if st == "FINISHED":
             break
@@ -83,6 +85,17 @@ def recent_story():
 def main():
     what = sys.argv[1] if len(sys.argv) > 1 else "status"
     dry, force = "--dry" in sys.argv, "--force" in sys.argv
+    if what == "reel":
+        # python3 publish.py reel <reels/dosya.mp4> <açıklama dosyası>
+        vid, capf = sys.argv[2], sys.argv[3]
+        cap = open(os.path.join(HERE, capf), encoding="utf-8").read().strip()
+        media = curl("GET", f"{API}/{IG}/media?fields=caption&limit=25").get("data", [])
+        if first_line(cap) in {first_line(m.get("caption")) for m in media}:
+            print("Bu Reels zaten paylaşılmış; tekrar paylaşılmadı.")
+            return 0
+        print(f"Reels: {vid}")
+        print(publish(BASE + vid, cap, reel=True, dry=dry))
+        return 0
     if what == "ozel":
         # Tek görsel paylaş: python3 publish.py ozel <dosya.jpg> story|post ["açıklama"]
         img, kind = sys.argv[2], (sys.argv[3] if len(sys.argv) > 3 else "story")

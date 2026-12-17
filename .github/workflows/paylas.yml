@@ -47,6 +47,10 @@ jobs:
             D=$(python3 -c "import json;print(json.load(open('istek.json')).get('dosya',''))")
           fi
           if [ "$I" = "ozel_story" ]; then python3 publish.py ozel "$D" story; exit $?; fi
+          if [ "$I" = "reel" ]; then
+            C=$(python3 -c "import json;print(json.load(open('istek.json')).get('aciklama',''))")
+            python3 publish.py reel "$D" "$C"; exit $?
+          fi
           if [ "$I" != "gunluk" ]; then python3 publish.py "$I"; exit $?; fi
           # Günlük: zamanı gelmiş ve yapılmamış olanları yap
           touch yapildi.txt
